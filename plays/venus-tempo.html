@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Venus — Live Diagram</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f1ea; --panel:#fffdf8; --panel2:#ece7db; --ink:#171512; --muted:#6b655a; --line:#ddd4c3;
+  --gold:#b8860b; --gold-bright:#e3a008; --red:#c0392b; --court:#c98d4e; --court-line:#fff8ec;
+  --btn:#171512; --btn-ink:#fff8ec; --chip:#fff;
+}
+@media(prefers-color-scheme:dark){
+  :root{ --bg:#101110; --panel:#1b1c1a; --panel2:#242522; --ink:#f2eee3; --muted:#a8a294; --line:#34352f; --gold:#e3a008; --gold-bright:#f2b01e; --btn:#e3a008; --btn-ink:#171512; --chip:#242522; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Barlow",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 36px}
+.top{border-top:6px solid var(--gold);padding-top:16px;margin-bottom:16px}
+.eyebrow{font-family:"Barlow Condensed",sans-serif;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--gold);font-size:14px}
+h1{font-family:"Barlow Condensed",sans-serif;font-size:clamp(38px,6vw,64px);line-height:.95;margin:6px 0 8px;text-transform:uppercase;font-weight:700}
+.lede{font-size:17px;line-height:1.5;max-width:720px;color:var(--muted);margin:0}
+.lede strong{color:var(--ink)}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tag{font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);background:var(--chip);padding:7px 10px;border-radius:999px}
+.layout{display:grid;grid-template-columns:1.65fr .95fr;gap:16px;align-items:start}
+@media(max-width:860px){.layout{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.court-head{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.phase-label{font-family:"Barlow Condensed",sans-serif;font-size:22px;font-weight:700;text-transform:uppercase;line-height:1}
+.phase-sub{font-size:13.5px;color:var(--muted);margin-top:3px;max-width:520px;line-height:1.4}
+.badge{background:var(--gold);color:#171512;font-weight:800;font-size:12px;letter-spacing:.08em;padding:7px 9px;border-radius:999px;white-space:nowrap}
+.court-wrap{background:#8a5a28;padding:10px}
+svg.court{width:100%;height:auto;display:block;border-radius:8px}
+.controls{padding:14px}
+.transport{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{min-height:44px;min-width:44px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:600 14px "Barlow",sans-serif;cursor:pointer}
+button.primary{background:var(--btn);color:var(--btn-ink);border-color:transparent;min-width:112px}
+button.active{background:var(--gold);color:#171512;border-color:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold-bright);outline-offset:2px}
+.scrub{margin:14px 0 6px}
+.scrub input{width:100%;accent-color:var(--gold);height:36px}
+.ticks{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.toggles{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.side{display:flex;flex-direction:column;gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.panel h2{font-family:"Barlow Condensed",sans-serif;text-transform:uppercase;font-size:21px;margin:0 0 10px;letter-spacing:.02em}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.step{border:1px solid var(--line);border-radius:10px;padding:11px 12px;text-align:left;width:100%;background:transparent}
+.step .n{display:inline-flex;width:26px;height:26px;border-radius:50%;background:var(--panel2);align-items:center;justify-content:center;font-weight:800;font-size:13px;margin-right:8px;vertical-align:middle}
+.step b{font-size:15px}
+.step p{margin:6px 0 0 34px;font-size:13.5px;line-height:1.45;color:var(--muted)}
+.step.current{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 9%, var(--panel))}
+.step.current .n{background:var(--gold);color:#171512}
+.cues{margin:0;padding-left:18px;line-height:1.6;font-size:14.5px}
+.cues li::marker{color:var(--gold)}
+.callout{border-left:4px solid var(--gold);background:var(--panel2);padding:12px 14px;border-radius:0 10px 10px 0;font-size:14.5px;line-height:1.55}
+.callout strong{display:block;font-family:"Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.04em;font-size:16px;margin-bottom:4px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;border:2px solid #171512}
+.foot{font-size:13px;color:var(--muted);line-height:1.5;margin-top:14px;text-align:center}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">Diamond Valley Hoops · Plays · DAWG House Offense</div>
+    <h1>Venus</h1>
+    <p class="lede">Miami's finish, built a different way. <strong>1 starts with the ball at the top of the key</strong>, <strong>drives the right gap into the paint</strong>, and when the help collapses she <strong>kicks it out to 3 in the right corner</strong>. Every eye on the floor follows the drive. While they do, 1 keeps going — she <strong>V-cuts across the floor</strong>, selling a cut toward the rim, plants, and comes back out to the left side to <strong>set a screen for 2, the left wing</strong>. 2 sets her defender up, comes off it <strong>above the screen — over the top, never under</strong> — into the open middle, then <strong>sprints hard into the slot cut straight down the lane</strong>. <strong>Once 2 crosses the free throw line, 3 gets the pass out</strong> from the corner — no holding it any longer — leading her the rest of the way to the rim. <strong>Slot cut. Score.</strong> Press play and watch it happen.</p>
+    <div class="tags"><span class="tag">Entry · Drive &amp; Kick to the Corner</span><span class="tag">V Cut · Into a Screen</span><span class="tag">Wing · Above the Screen — Not Under</span><span class="tag">Finish · Sprint the Slot Cut</span><span class="tag">Corner Pass · Out at the Free Throw Line</span><span class="tag">Spacing · 5-Out / MOB</span></div>
+  </header>
+
+  <div class="layout">
+    <section class="card" aria-label="Live action diagram">
+      <div class="court-head">
+        <div><div class="phase-label" id="phaseTitle">Setup — 5-Out</div><div class="phase-sub" id="phaseSub">All five spotted up outside the three-point line: Camryn H (1) at the top of the key with the ball, Ava W (2) on the left wing, Malorie F (3) in the right corner, Davida H (4) in the left corner, Honor L (5) in the right slot. Defense set.</div></div>
+        <div class="badge" id="phaseBadge">PHASE 1 / 7</div>
+      </div>
+      <div class="court-wrap">
+        <svg class="court" viewBox="0 0 620 560" role="img" aria-label="Animated half-court diagram of Venus">
+          <!-- court -->
+          <rect x="10" y="10" width="600" height="540" fill="#c98d4e"/>
+          <rect x="10" y="10" width="600" height="540" fill="none" stroke="#fff8ec" stroke-width="3"/>
+          <rect x="235" y="10" width="150" height="190" fill="none" stroke="#fff8ec" stroke-width="3"/>
+          <path d="M235 200 A75 75 0 0 0 385 200" fill="none" stroke="#fff8ec" stroke-width="3"/>
+          <path d="M60 10 L60 95 A250 250 0 0 0 560 95 L560 10" fill="none" stroke="#fff8ec" stroke-width="3"/>
+          <circle cx="310" cy="405" r="62" fill="none" stroke="#fff8ec" stroke-width="3" opacity=".7"/>
+          <line x1="10" y1="405" x2="610" y2="405" stroke="#fff8ec" stroke-width="2" opacity=".5"/>
+          <!-- hoop -->
+          <rect x="282" y="18" width="56" height="8" fill="#fff8ec"/>
+          <circle cx="310" cy="42" r="15" fill="none" stroke="#b91c1c" stroke-width="4"/>
+          <text x="310" y="545" text-anchor="middle" font-family="Barlow Condensed" font-size="16" letter-spacing="3" fill="#fff8ec" opacity=".85">HALF COURT · ATTACKING UP</text>
+
+          <!-- routes -->
+          <g id="routes" fill="none" stroke-linecap="round">
+            <path id="r-drive" d="M310 366 C338 330 382 278 415 225" stroke="#171512" stroke-width="3.5" opacity=".55"/>
+            <path id="r-kick" d="M428 212 L558 88" stroke="#171512" stroke-width="3" stroke-dasharray="2 9" opacity="0"/>
+            <path id="r-vcut" d="M415 225 C382 196 332 170 292 158 C252 192 206 246 174 286" stroke="#171512" stroke-width="3.5" opacity="0"/>
+            <path id="r-off" d="M128 282 C125 274 122 266 124 257 C130 278 136 294 144 307 C168 319 200 327 234 329 C258 326 284 321 304 318" stroke="#171512" stroke-width="3.5" opacity="0"/>
+            <path id="r-slotcut" d="M306 316 L316 64" stroke="#7c2d12" stroke-width="4" opacity="0"/>
+            <path id="r-cornerpass" d="M556 82 L324 94" stroke="#171512" stroke-width="3" stroke-dasharray="2 9" opacity="0"/>
+          </g>
+
+          <!-- annotations -->
+          <g id="driveLabel" opacity="0">
+            <text x="462" y="432" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="17" letter-spacing="1.5" fill="#171512">DRIVE — TOUCH THE PAINT</text>
+            <text x="462" y="452" text-anchor="middle" font-family="Barlow Condensed" font-weight="600" font-size="13" letter-spacing="1" fill="#171512">ATTACK THE RIGHT GAP · FORCE THE HELP</text>
+          </g>
+          <g id="kickLabel" opacity="0">
+            <text x="462" y="432" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="17" letter-spacing="1.5" fill="#171512">KICK TO THE CORNER</text>
+            <text x="462" y="452" text-anchor="middle" font-family="Barlow Condensed" font-weight="600" font-size="13" letter-spacing="1" fill="#171512">X3 HELPED OFF 3 — SHE'S OPEN</text>
+          </g>
+          <g id="vcutLabel" opacity="0">
+            <text x="462" y="432" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="17" letter-spacing="1.5" fill="#171512">V CUT — INTO THE SCREEN</text>
+            <text x="462" y="452" text-anchor="middle" font-family="Barlow Condensed" font-weight="600" font-size="13" letter-spacing="1" fill="#171512">SELL THE CUT · PLANT · COME BACK OUT</text>
+          </g>
+          <g id="aboveLabel" opacity="0">
+            <text x="150" y="472" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="17" letter-spacing="1.5" fill="#171512">ABOVE THE SCREEN — NOT UNDER</text>
+            <text x="150" y="492" text-anchor="middle" font-family="Barlow Condensed" font-weight="600" font-size="13" letter-spacing="1" fill="#171512">OVER THE TOP · SHOULDER TO HIP ON 1</text>
+          </g>
+          <g id="sprintLabel" opacity="0">
+            <text x="462" y="432" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="17" letter-spacing="1.5" fill="#7c2d12">SPRINT THE SLOT CUT</text>
+            <text x="462" y="452" text-anchor="middle" font-family="Barlow Condensed" font-weight="600" font-size="13" letter-spacing="1" fill="#7c2d12">FULL SPEED · STRAIGHT DOWN THE MIDDLE</text>
+          </g>
+          <g id="ftLabel" opacity="0">
+            <text x="465" y="238" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="17" letter-spacing="1.5" fill="#171512">PASS IS OUT — SHE CROSSED THE LINE</text>
+            <text x="465" y="258" text-anchor="middle" font-family="Barlow Condensed" font-weight="600" font-size="13" letter-spacing="1" fill="#171512">OUT AT THE FREE THROW LINE · LEAD HER IN STRIDE</text>
+          </g>
+
+          <!-- players group injected order: defenders, offense, ball -->
+          <g id="defenders"></g>
+          <g id="offense"></g>
+          <g id="ballG">
+            <circle id="ballShadow" r="11" fill="#000" opacity=".18"/>
+            <circle id="ball" r="10" fill="#e8590c" stroke="#7c2d12" stroke-width="2"/>
+          </g>
+          <g id="flashG" opacity="0">
+            <circle id="flash" cx="316" cy="58" r="25" fill="none" stroke="#fff" stroke-width="4"/>
+            <text id="flashText" x="150" y="140" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="22" fill="#fff">SLOT CUT — SCORE</text>
+          </g>
+        </svg>
+      </div>
+      <div class="controls">
+        <div class="transport">
+          <button class="primary" id="playBtn" aria-label="Play or pause animation">▶ Play</button>
+          <button id="restartBtn">↺ Restart</button>
+          <button id="prevBtn">‹ Prev phase</button>
+          <button id="nextBtn">Next phase ›</button>
+          <button id="speedBtn" aria-label="Change playback speed">Speed: 1×</button>
+        </div>
+        <div class="scrub">
+          <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Scrub through the play">
+          <div class="ticks"><span>Setup</span><span>Drive + Kick</span><span>V Sell</span><span>Screen</span><span>Off Screen</span><span>Slot Cut</span><span>Score</span></div>
+        </div>
+        <div class="toggles">
+          <button id="routeBtn" class="active" aria-pressed="true">Routes: On</button>
+          <button id="defBtn" class="active" aria-pressed="true">Defense: On</button>
+          <button id="compareBtn" aria-pressed="false">Compare: Miami Family</button>
+        </div>
+        <p id="compareNote" style="display:none;margin:12px 0 0;font-size:13.5px;line-height:1.5;color:var(--muted)">All three Miami plays finish the same way — a <strong style="color:var(--ink)">slot cut down the middle</strong> for the score. What changes is how the cutter gets free. <strong style="color:var(--ink)">Original Miami's</strong> uses a pass-and-follow DHO. <strong style="color:var(--ink)">Twist into Miami</strong> layers the twist counter on top of that DHO. <strong style="color:var(--ink)">Venus</strong> skips the handoff entirely: 1 creates the cutter herself — she drives the right gap and kicks to the corner, collapsing the defense and pulling its eyes and weight to the right, then V-cuts across the floor into a screen on the left wing. And the passer changes too: the ball comes from the corner, not the baseline.</p>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="panel">
+        <h2>Run it phase by phase</h2>
+        <div class="steps" id="steps"></div>
+      </section>
+      <section class="panel">
+        <h2>Coaching cues</h2>
+        <ul class="cues">
+          <li><strong>Drive to score first.</strong> 1 attacks the right gap hard off the dribble and gets two feet in the paint. The drive has to be a real threat — if X1 stays in front and nobody helps, she finishes it herself. The kick only opens because the defense believes she's scoring.</li>
+          <li><strong>Kick when the corner helps.</strong> Read X3: the moment she steps up off 3 to stop the drive, 1 kicks it out to the right corner — firm, on time, into 3's shooting pocket. Don't drive into the help, and don't leave your feet to pass.</li>
+          <li><strong>Don't stop after the kick — sell the V.</strong> 1 keeps going toward the rim, like she's clearing through or cutting to score. X1 has to honor it and go with her. The sell is what makes the turn back out work.</li>
+          <li><strong>Plant hard, come back at an angle.</strong> The V is sharp, not a curve. One hard plant foot, shoulders turned, straight into the screening position on the left wing.</li>
+          <li><strong>Screen the inside shoulder.</strong> 1 sets it on X2's inside shoulder, angled so 2 can come off over the top toward the top and the middle. Get there and be still — let 2 do the work of using it.</li>
+          <li><strong>2 sets up her defender first.</strong> Before she comes off, 2 takes one step toward the baseline, walking X2 down a step. That's the setup — not the route. She comes back out to use the screen from the high side.</li>
+          <li><strong>Above the screen — never under.</strong> 2 comes off over the top, on the high side, shoulder-to-hip on 1's top shoulder — no gap for X2 to slip through. Going under, toward the baseline side, runs her into the help and kills the cut before it starts. X2 gets pinned on the under side of the screen.</li>
+          <li><strong>Come off into the middle.</strong> 2 doesn't drift to the wing spot — she comes off above the screen and gets to the top, where the defense is trailing behind her and the middle of the floor is open.</li>
+          <li><strong>Sprint the slot cut.</strong> From the top, 2 plants and goes full speed — a hard sprint straight down the middle of the lane, not a jog. No banana route, no drifting to a side. Hands ready, chin up, looking for the ball from the corner — and expect it the moment she crosses the free throw line.</li>
+          <li><strong>Corner: get it out at the free throw line.</strong> 3 holds it while 2 comes off the screen and turns down the lane — but the second 2 crosses the free throw line, the pass comes out. No extra beat, no waiting until she's under the rim. Lead the sprinting 2 so she catches it in stride, in the lane, on her way to the finish.</li>
+        </ul>
+      </section>
+      <div class="callout"><strong>Why it works</strong>The drive does two jobs: it forces the defense to collapse — X3 has to help off the corner or give up the layup, and the kick punishes her for it — and it pulls every defender's eyes and weight to the right side of the floor. While they're turned, the play develops on the left — and the screener is the last player anyone expects. 1 just drove and kicked a second ago; X2 is watching the corner, not the player cutting across to screen her. And because 2 comes off above the screen, X2 gets pinned on its under side — by the time she fights over, 2 is already at the top and sprinting the slot cut at full speed. The help is still shifted toward the ball, and 3 has a clean passing lane from the corner straight into the lane. The timing seals it: 3 gets the pass out the moment 2 crosses the free throw line, so 2 catches it in stride below the line instead of the pass chasing her to the rim.</div>
+      <section class="panel">
+        <h2>Legend</h2>
+        <div class="legend">
+          <span><span class="dot" style="background:#171512"></span>Offense</span>
+          <span><span class="dot" style="background:#f2eee3"></span>Defense (X)</span>
+          <span><span class="dot" style="background:#e8590c"></span>Ball</span>
+          <span>Dashed = pass &nbsp;·&nbsp; Solid = cut / screen</span>
+        </div>
+        <p style="font-size:13.5px;color:var(--muted);line-height:1.55;margin:12px 0 0"><strong style="color:var(--ink)">Lineup:</strong> 1 Camryn H — top of the key · 2 Ava W — left wing · 3 Malorie F — right corner · 4 Davida H — left corner · 5 Honor L — right wing.</p>
+        <p style="font-size:13.5px;color:var(--muted);line-height:1.55;margin:12px 0 0">Terminology in our language: <strong style="color:var(--ink)">DRIVE AND KICK</strong> — the ball handler drives into the paint to force a help defender to commit, then kicks the pass out to the open shooter the help left; here 1 drives the right gap and kicks to 3 in the right corner when X3 helps. <strong style="color:var(--ink)">V CUT</strong> — a cut in one direction followed by a sharp change of direction back the other way, tracing a V; here, right after the kick, 1's V cut doesn't free herself — it takes her across the floor into a screen for the wing. <strong style="color:var(--ink)">SLOT CUT</strong> — a player positioned in the slot area cuts sharply down the middle of the lane toward the basket; here 2 comes off the screen above it — over the top, not under — gets to the top, and sprints the cut hard from there, and 3 gets the pass out from the corner once 2 crosses the free throw line. Same finish family as <strong style="color:var(--ink)">Miami's</strong> and <strong style="color:var(--ink)">Twist into Miami</strong>.</p>
+      </section>
+    </aside>
+  </div>
+  <p class="foot">Hard Work Before Glory · Talent Gets Attention. Hard Work Earns the Glory.</p>
+</div>
+
+<script>
+(function(){
+  // Keyframes: t, positions [x,y]
+  // Order: O1,O2,O3,O4,O5, X1..X5
+  // Venus: 1 starts at the top of the key, DRIVES the right gap into
+  // the paint, and KICKS it out to 3 in the right corner when X3 helps up
+  // off her. 1 keeps going and V-cuts — first toward the rim, selling a
+  // clear-out — plants, and comes back out to the left wing to set
+  // a screen for 2. 2 sets X2 up with one step toward the baseline, then
+  // comes off ABOVE the screen — over the top on the high side, shoulder-
+  // to-hip on 1's top shoulder, never under toward the baseline — into
+  // the middle, gets to the top, and SPRINTS the slot cut hard, straight
+  // down the middle of the lane. 1 holds the screening spot and stays
+  // still once she sets it; X2 gets pinned on the screen's under side.
+  // 3 holds it in the corner until 2 crosses the FREE THROW LINE on the
+  // slot cut (y=200 on this court, keyframe t=0.83), then gets the pass
+  // out immediately, leading 2 so she catches it in stride for the score.
+  // 5-out / MOB alignment: in the set, all five offensive players spot up
+  // OUTSIDE the three-point line — 1 at the top, 2 and 5 in the slots,
+  // 3 and 4 behind the corner lines. 4 and 5 hold their spots all play;
+  // 3 stays in the corner with the ball until the final pass.
+  var K = [
+    {t:0.00, o:[[310,366],[128,282],[576,74],[44,74],[492,282]], d:[[296,338],[154,262],[550,92],[70,92],[466,262]]},
+    {t:0.09, o:[[362,312],[127,281],[576,74],[44,74],[492,282]], d:[[330,330],[153,261],[540,112],[70,92],[460,258]]},
+    {t:0.18, o:[[415,225],[126,280],[574,76],[44,74],[492,282]], d:[[378,258],[152,260],[512,168],[70,92],[445,240]]},
+    {t:0.30, o:[[372,190],[124,272],[574,76],[44,74],[492,282]], d:[[352,232],[150,252],[540,105],[70,92],[462,258]]},
+    {t:0.42, o:[[292,158],[120,256],[574,76],[44,74],[492,282]], d:[[318,205],[146,238],[556,86],[70,92],[466,262]]},
+    {t:0.56, o:[[172,288],[142,306],[574,76],[44,74],[492,282]], d:[[238,282],[172,252],[556,86],[70,92],[466,262]]},
+    {t:0.66, o:[[172,288],[236,330],[574,76],[44,74],[492,282]], d:[[214,282],[188,264],[556,86],[70,92],[462,258]]},
+    {t:0.76, o:[[172,288],[306,318],[574,76],[44,74],[492,282]], d:[[214,282],[242,296],[556,86],[70,92],[440,236]]},
+    {t:0.83, o:[[172,288],[311,182],[574,76],[44,74],[492,282]], d:[[214,282],[283,243],[556,86],[70,92],[405,192]]},
+    {t:0.88, o:[[172,288],[314,108],[574,76],[44,74],[492,282]], d:[[214,282],[306,214],[556,86],[70,92],[386,168]]},
+    {t:1.00, o:[[172,288],[316,58],[574,76],[44,74],[492,282]], d:[[214,282],[326,112],[556,86],[70,92],[352,120]]}
+  ];
+  // ball keyframes: 1 dribbles it on the drive (t=0→0.18), kicks it out to
+  // the corner (caught t=0.30), 3 holds it there while the V cut and screen
+  // develop, then gets it OUT the
+  // moment 2 crosses the free throw line (t=0.83, 2 at y=182 just past the
+  // line at y=200) — the pass leads her and she catches it in stride at
+  // t=0.92 around y=95, then finishes at the rim
+  var B = [
+    {t:0.00, p:[322,350]},
+    {t:0.09, p:[376,298]},
+    {t:0.18, p:[428,212]},
+    {t:0.24, p:[498,132]},
+    {t:0.30, p:[562,86]},
+    {t:0.56, p:[560,82]},
+    {t:0.83, p:[558,80]},
+    {t:0.92, p:[318,95]},
+    {t:1.00, p:[320,52]}
+  ];
+  var PHASES=[
+    {start:0, title:"Setup — 5-Out", sub:"All five spotted up outside the three-point line: Camryn H (1) at the top of the key with the ball, Ava W (2) on the left wing, Malorie F (3) in the right corner, Davida H (4) in the left corner, Honor L (5) in the right slot. Defense set."},
+    {start:0.02, title:"1 · Drive — Then Kick to the Right Corner", sub:"1 attacks the right gap off the dribble and gets into the paint. X5 steps in and X3 helps up off the corner to stop her — so 1 kicks it out to 3 in the right corner. The drive collapses the defense to the right side, and every eye follows it."},
+    {start:0.32, title:"2 · The V Cut — Sell It Toward the Rim", sub:"1 doesn't stop after the kick — she keeps going toward the rim, selling a clear-out, like she's cutting to score. X1 has to honor it and go with her. That's the first leg of the V."},
+    {start:0.44, title:"3 · Plant — Come Back Out Into the Screen", sub:"1 plants hard and changes direction back out to the left wing — the second leg of the V — and sets a screen on X2's inside shoulder, angled so 2 comes off over the top. Nobody was watching her: she just drove and kicked a second ago."},
+    {start:0.58, title:"4 · 2 Comes Off — Above the Screen", sub:"2 set her defender up first — one step toward the baseline to walk X2 down — then comes back off 1's screen ABOVE it: over the top on the high side, shoulder-to-hip on 1's top shoulder, never under toward the baseline. X2 runs into the screen and gets pinned on the under side, and 2 comes off into the open middle, up to the top."},
+    {start:0.78, title:"5 · Slot Cut — Sprint Hard Down the Middle", sub:"From the top, 2 plants and SPRINTS the slot cut — full speed, straight down the middle of the lane toward the basket. No jogging it, no banana route, no drifting. X2 is chasing from behind, and the help is still shifted toward the corner. In the corner, 3 is reading one trigger: the free throw line."},
+    {start:0.83, title:"6 · Corner Gets It Out — At the Free Throw Line", sub:"The second 2 crosses the free throw line, 3 gets the pass out from the corner — she doesn't hold it until 2 is under the rim. She leads the sprinting 2, who catches it in stride below the line and finishes. Slot cut. Score."}
+  ];
+  function smooth(a,b,x){ x=Math.max(0,Math.min(1,(x-a)/(b-a))); return x*x*(3-2*x); }
+  function interp(frames,t,isBall){
+    for(var i=0;i<frames.length-1;i++){
+      var a=frames[i], b=frames[i+1];
+      if(t>=a.t && t<=b.t){
+        var f=smooth(a.t,b.t,t);
+        if(isBall){ return [a.p[0]+(b.p[0]-a.p[0])*f, a.p[1]+(b.p[1]-a.p[1])*f]; }
+        var out={o:[],d:[]};
+        for(var j=0;j<5;j++) out.o.push([a.o[j][0]+(b.o[j][0]-a.o[j][0])*f, a.o[j][1]+(b.o[j][1]-a.o[j][1])*f]);
+        for(var k=0;k<5;k++) out.d.push([a.d[k][0]+(b.d[k][0]-a.d[k][0])*f, a.d[k][1]+(b.d[k][1]-a.d[k][1])*f]);
+        return out;
+      }
+    }
+    var last=frames[frames.length-1];
+    return isBall? last.p : last;
+  }
+  var NS="http://www.w3.org/2000/svg";
+  // Offensive lineup labels, by player number:
+  // 1 Camryn H (top of the key), 2 Ava W (left wing), 3 Malorie F
+  // (right corner), 4 Davida H (left corner), 5 Honor L (right wing).
+  // Corner labels shift inward so they stay on the court.
+  var OFF_NAMES=["Camryn H","Ava W","Malorie F","Davida H","Honor L"];
+  var OFF_LABEL_DX=[0,0,-24,24,0];
+  function makePlayer(parent,num,isDef){
+    var g=document.createElementNS(NS,"g");
+    var c=document.createElementNS(NS,"circle"); c.setAttribute("r",isDef?17:19);
+    c.setAttribute("fill",isDef?"#f2eee3":"#171512"); c.setAttribute("stroke",isDef?"#c0392b":"#e3a008"); c.setAttribute("stroke-width","3");
+    var tx=document.createElementNS(NS,"text"); tx.setAttribute("text-anchor","middle"); tx.setAttribute("dy","6");
+    tx.setAttribute("font-family","Barlow Condensed"); tx.setAttribute("font-weight","700"); tx.setAttribute("font-size",isDef?"15":"17");
+    tx.setAttribute("fill",isDef?"#c0392b":"#fff8ec"); tx.textContent=isDef?("X"+num):num;
+    g.appendChild(c); g.appendChild(tx);
+    if(!isDef){
+      var name=OFF_NAMES[num-1], dx=OFF_LABEL_DX[num-1];
+      var w=Math.round(name.length*7.4+18);
+      var pill=document.createElementNS(NS,"rect");
+      pill.setAttribute("x",dx-w/2); pill.setAttribute("y",22);
+      pill.setAttribute("width",w); pill.setAttribute("height",20); pill.setAttribute("rx",10);
+      pill.setAttribute("fill","#171512"); pill.setAttribute("stroke","#e3a008"); pill.setAttribute("stroke-width","1.5");
+      var nt=document.createElementNS(NS,"text");
+      nt.setAttribute("x",dx); nt.setAttribute("y",36.5); nt.setAttribute("text-anchor","middle");
+      nt.setAttribute("font-family","Barlow Condensed"); nt.setAttribute("font-weight","700");
+      nt.setAttribute("font-size","14.5"); nt.setAttribute("letter-spacing",".3");
+      nt.setAttribute("fill","#fff8ec"); nt.textContent=name;
+      g.appendChild(pill); g.appendChild(nt);
+    }
+    parent.appendChild(g); return g;
+  }
+  var offG=document.getElementById("offense"), defG=document.getElementById("defenders");
+  var offEls=[], defEls=[];
+  for(var i=1;i<=5;i++) offEls.push(makePlayer(offG,i,false));
+  for(var j=1;j<=5;j++) defEls.push(makePlayer(defG,j,true));
+  var ball=document.getElementById("ball"), shadow=document.getElementById("ballShadow");
+  var ballG=document.getElementById("ballG");
+  var seamG=document.createElementNS(NS,"g");
+  seamG.innerHTML='<line x1="-10" y1="0" x2="10" y2="0" stroke="#7c2d12" stroke-width="1.2"/><line x1="0" y1="-10" x2="0" y2="10" stroke="#7c2d12" stroke-width="1.2"/>';
+  ballG.appendChild(seamG);
+
+  var state={t:0, playing:false, speed:1, last:null, showRoutes:true, showDef:true};
+  var DURATION=10000;
+
+  function render(){
+    var pos=interp(K,state.t,false), bp=interp(B,state.t,true);
+    offEls.forEach(function(el,i){ el.setAttribute("transform","translate("+pos.o[i][0]+","+pos.o[i][1]+")"); });
+    defEls.forEach(function(el,i){ el.setAttribute("transform","translate("+pos.d[i][0]+","+pos.d[i][1]+")"); });
+    defG.style.display=state.showDef?"":"none";
+    ballG.setAttribute("transform","translate("+bp[0]+","+bp[1]+")");
+    ball.setAttribute("cx",0); ball.setAttribute("cy",0); shadow.setAttribute("cx",2); shadow.setAttribute("cy",4);
+    // routes opacity by progress
+    var ro = state.showRoutes?1:0;
+    document.getElementById("r-drive").style.opacity = ro * (state.t<0.32? .85 : .18);
+    document.getElementById("r-kick").style.opacity = ro * (state.t>=0.18 && state.t<0.38 ? .85 : (state.t>=0.38?.15:0));
+    document.getElementById("r-vcut").style.opacity = ro * (state.t>=0.30 && state.t<0.64 ? .8 : (state.t>=0.64?.15:0));
+    document.getElementById("r-off").style.opacity = ro * (state.t>=0.42 ? .85 : 0);
+    document.getElementById("r-slotcut").style.opacity = ro * (state.t>=0.76 ? .95 : 0);
+    document.getElementById("r-cornerpass").style.opacity = ro * (state.t>=0.83 ? .85 : 0);
+    document.getElementById("driveLabel").setAttribute("opacity", state.showRoutes && state.t>=0.03 && state.t<=0.19 ? "1" : "0");
+    document.getElementById("kickLabel").setAttribute("opacity", state.showRoutes && state.t>=0.20 && state.t<=0.33 ? "1" : "0");
+    document.getElementById("vcutLabel").setAttribute("opacity", state.showRoutes && state.t>=0.34 && state.t<=0.55 ? "1" : "0");
+    document.getElementById("aboveLabel").setAttribute("opacity", state.showRoutes && state.t>=0.56 && state.t<=0.77 ? "1" : "0");
+    document.getElementById("sprintLabel").setAttribute("opacity", state.showRoutes && state.t>=0.78 && state.t<=0.84 ? "1" : "0");
+    document.getElementById("ftLabel").setAttribute("opacity", state.showRoutes && state.t>=0.84 && state.t<=0.97 ? "1" : "0");
+    document.getElementById("routes").style.display = state.showRoutes?"":"none";
+    var flash=document.getElementById("flashG");
+    flash.setAttribute("opacity", state.t>0.96 ? String(Math.min(1,(state.t-0.96)/0.03)) : "0");
+    document.getElementById("scrub").value=Math.round(state.t*1000);
+    updatePhase();
+  }
+  function phaseIndex(){
+    var idx=0; PHASES.forEach(function(p,i){ if(state.t>=p.start) idx=i; }); return idx;
+  }
+  var lastPhase=-1;
+  function updatePhase(){
+    var idx=phaseIndex(); if(idx===lastPhase) { markSteps(idx); return; } lastPhase=idx;
+    document.getElementById("phaseTitle").textContent=PHASES[idx].title;
+    document.getElementById("phaseSub").textContent=PHASES[idx].sub;
+    document.getElementById("phaseBadge").textContent="PHASE "+(idx+1)+" / "+PHASES.length;
+    markSteps(idx);
+  }
+  function markSteps(idx){
+    document.querySelectorAll(".step").forEach(function(el,i){ el.classList.toggle("current", i===idx); });
+  }
+  // steps UI
+  var stepsEl=document.getElementById("steps");
+  PHASES.forEach(function(p,i){
+    var b=document.createElement("button"); b.className="step"; b.type="button";
+    b.innerHTML='<span class="n">'+(i+1)+'</span><b>'+p.title.replace(/^\d+ · /,"")+'</b><p>'+p.sub+'</p>';
+    b.addEventListener("click",function(){ state.t=p.start+0.001; state.playing=false; syncPlay(); render(); });
+    stepsEl.appendChild(b);
+  });
+  function syncPlay(){ document.getElementById("playBtn").textContent = state.playing? "❚❚ Pause":"▶ Play"; }
+  function loop(ts){
+    if(!state.playing) return;
+    if(state.last==null) state.last=ts;
+    var dt=ts-state.last; state.last=ts;
+    state.t += (dt/DURATION)*state.speed;
+    if(state.t>=1){ state.t=1; state.playing=false; syncPlay(); }
+    render();
+    if(state.playing) requestAnimationFrame(loop);
+  }
+  document.getElementById("playBtn").addEventListener("click",function(){
+    if(state.t>=1) state.t=0;
+    state.playing=!state.playing; state.last=null; syncPlay();
+    if(state.playing) requestAnimationFrame(loop);
+  });
+  document.getElementById("restartBtn").addEventListener("click",function(){ state.t=0; state.playing=true; state.last=null; syncPlay(); requestAnimationFrame(loop); render(); });
+  document.getElementById("scrub").addEventListener("input",function(e){ state.t=e.target.value/1000; state.playing=false; syncPlay(); render(); });
+  document.getElementById("prevBtn").addEventListener("click",function(){ var i=Math.max(0,phaseIndex()- (state.t-PHASES[phaseIndex()].start<0.02?1:0)); state.t=PHASES[i].start+0.001; state.playing=false; syncPlay(); render(); });
+  document.getElementById("nextBtn").addEventListener("click",function(){ var i=Math.min(PHASES.length-1,phaseIndex()+1); state.t=PHASES[i].start+0.001; state.playing=false; syncPlay(); render(); });
+  var speeds=[1,1.5,0.5], si=0;
+  document.getElementById("speedBtn").addEventListener("click",function(){ si=(si+1)%speeds.length; state.speed=speeds[si]; this.textContent="Speed: "+state.speed+"×"; });
+  document.getElementById("routeBtn").addEventListener("click",function(){ state.showRoutes=!state.showRoutes; this.textContent="Routes: "+(state.showRoutes?"On":"Off"); this.classList.toggle("active",state.showRoutes); this.setAttribute("aria-pressed",state.showRoutes); render(); });
+  document.getElementById("defBtn").addEventListener("click",function(){ state.showDef=!state.showDef; this.textContent="Defense: "+(state.showDef?"On":"Off"); this.classList.toggle("active",state.showDef); this.setAttribute("aria-pressed",state.showDef); render(); });
+  document.getElementById("compareBtn").addEventListener("click",function(){ var on=this.classList.toggle("active"); this.setAttribute("aria-pressed",on); document.getElementById("compareNote").style.display=on?"block":"none"; });
+  render();
+})();
+</script>
+</body>
+</html>
